@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AFK Dungeon Crawler</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #111827;
+            color: #d1d5db;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+        }
+        .main-card {
+            background-color: #1f2937;
+            border: 2px solid #374151;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn {
+            background-color: #3b82f6;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s;
+        }
+        .btn:hover {
+            background-color: #2563eb;
+        }
+        .tab-btn.active {
+            background-color: #374151;
+            color: #fff;
+        }
+        .rarity-common { color: #d1d5db; }
+        .rarity-rare { color: #60a5fa; }
+        .rarity-epic { color: #a855f7; }
+        .rarity-legendary { color: #facc15; }
+        .rarity-mythic { color: #ef4444; }
+        .rarity-exotic { color: #2dd4bf; }
+        .glow {
+            animation: glow 1.5s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            from { text-shadow: 0 0 5px #fff; }
+            to { text-shadow: 0 0 10px #fff, 0 0 20px #fff; }
+        }
+        .stat-bar-outer {
+            width: 100%;
+            height: 8px;
+            background-color: #4b5563;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .stat-bar-inner {
+            height: 100%;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-300 flex items-center justify-center min-h-screen">
+    <div class="container p-4">
+        <h1 class="text-center text-4xl text-white mb-6 pixel-font">AFK Dungeon Crawler</h1>
+        
+        <div class="main-card rounded-2xl p-6 mt-4">
+            <h2 class="text-xl font-bold text-white mb-4">Character Stats</h2>
+            <div id="character-stats" class="text-sm"></div>
+            
+            <div id="combat-log" class="mt-4 p-2 bg-gray-800 rounded-lg h-32 overflow-y-scroll text-xs"></div>
+            
+            <div class="mt-4 flex flex-col space-y-2">
+                <button id="dungeon-btn" class="btn w-full pixel-font">Enter Dungeon</button>
+            </div>
+        </div>
+
+        <div class="flex justify-around mt-4 main-card rounded-2xl p-4">
+            <button id="inventory-tab" class="btn px-4 py-2 text-sm">Inventory</button>
+            <button id="skills-tab" class="btn px-4 py-2 text-sm">Skills</button>
+            <button id="store-tab" class="btn px-4 py-2 text-sm">Store</button>
+            <button id="potions-tab" class="btn px-4 py-2 text-sm">Potions</button>
+        </div>
+
+        <div id="inventory-screen" class="hidden main-card rounded-2xl p-6 mt-4">
+            <h3 class="text-2xl font-bold text-white mb-4">Inventory</h3>
+            <div id="equipped-items" class="mb-4"></div>
+            <div id="inventory-list" class="space-y-2"></div>
+
+            <div class="mt-4 space-y-2">
+                <h4 class="text-xl font-bold text-white">Sell All by Rarity</h4>
+                <div class="flex justify-between items-center space-x-2">
+                    <button onclick="sellAllByRarity('Common')" class="btn text-xs px-2 py-1 w-full bg-gray-600 hover:bg-gray-500">Sell All Common</button>
+                    <button onclick="sellAllByRarity('Rare')" class="btn text-xs px-2 py-1 w-full bg-blue-600 hover:bg-blue-500">Sell All Rare</button>
+                    <button onclick="sellAllByRarity('Epic')" class="btn text-xs px-2 py-1 w-full bg-purple-600 hover:bg-purple-500">Sell All Epic</button>
+                </div>
+                <div class="flex justify-between items-center space-x-2">
+                    <button onclick="sellAllByRarity('Legendary')" class="btn text-xs px-2 py-1 w-full bg-yellow-600 hover:bg-yellow-500">Sell All Legendary</button>
+                    <button onclick="sellAllByRarity('Mythic')" class="btn text-xs px-2 py-1 w-full bg-red-600 hover:bg-red-500">Sell All Mythic</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="skills-screen" class="hidden main-card rounded-2xl p-6 mt-4">
+            <h3 class="text-2xl font-bold text-white mb-4">Skills</h3>
+            <div id="skill-points-info" class="text-lg text-yellow-400 mb-4"></div>
+            <div id="skill-list" class="space-y-4"></div>
+        </div>
+
+        <div id="potions-screen" class="hidden main-card rounded-2xl p-6 mt-4">
+            <h3 class="text-2xl font-bold text-white mb-4">Potions</h3>
+            <div class="space-y-4">
+                <div class="bg-gray-800 p-4 rounded-lg flex justify-between items-center">
+                    <div>
+                        <span class="font-bold text-white">Health Potion</span>
+                        <p class="text-xs text-gray-400">Heals 50% of your max HP.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span id="health-potion-count" class="text-lg font-bold">0</span>
+                        <button onclick="usePotion('health')" class="btn px-4 py-2">Use</button>
+                    </div>
+                </div>
+                <div class="bg-gray-800 p-4 rounded-lg flex justify-between items-center">
+                    <div>
+                        <span class="font-bold text-white">Skill Potion</span>
+                        <p class="text-xs text-gray-400">Restores 1 skill point.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span id="skill-potion-count" class="text-lg font-bold">0</span>
+                        <button onclick="usePotion('skill')" class="btn px-4 py-2">Use</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="store-screen" class="hidden main-card rounded-2xl p-6 mt-4">
+            <h3 class="text-2xl font-bold text-white mb-4">Store</h3>
+            <div id="store-items" class="space-y-4"></div>
+            <h4 class="text-xl font-bold text-white mt-6 mb-4">Chests</h4>
+            <div id="chest-items" class="space-y-4"></div>
+        </div>
+
+        <div id="leaderboard-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4">
+            <div class="main-card rounded-2xl p-6 mt-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-2xl font-bold text-white">Leaderboard</h3>
+                    <button class="back-btn btn px-4 py-2 text-sm">Back</button>
+                </div>
+                <ul id="leaderboard-list" class="list-none space-y-2 text-white"></ul>
+            </div>
+        </div>
+
+        <div id="unlocks-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4">
+            <div class="main-card rounded-2xl p-6 mt-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-2xl font-bold text-white">Unlocks</h3>
+                    <button class="back-btn btn px-4 py-2 text-sm">Back</button>
+                </div>
+                <p class="text-gray-400 mb-4">Explore what’s coming next as you level up!</p>
+                <ul id="unlock-list" class="list-none space-y-2 text-white"></ul>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        const firestore = firebase.firestore();
+    
+        const gameScreens = ['inventory', 'skills', 'store', 'potions'];
+        const backButtons = document.querySelectorAll('.back-btn');
+        const dungeonBtn = document.getElementById('dungeon-btn');
+        const combatLog = document.getElementById('combat-log');
+
+        const RARITY = {
+            Common: { value: 1, color: 'text-gray-400' },
+            Rare: { value: 2, color: 'text-blue-400' },
+            Epic: { value: 3, color: 'text-purple-400' },
+            Legendary: { value: 4, color: 'text-yellow-400' },
+            Mythic: { value: 5, color: 'text-red-400' }
+        };
+
+        const ITEMS = {
+            weapon: [
+                { name: 'Crude Sword', rarity: 'Common', stats: { damage: 5 }, level: 1 },
+                { name: 'Training Bow', rarity: 'Common', stats: { damage: 4, attackSpeed: 0.1 }, level: 1 },
+                { name: 'Basic Wand', rarity: 'Common', stats: { damage: 6, critChance: 0.01 }, level: 1 },
+                { name: 'Sharp Dagger', rarity: 'Rare', stats: { damage: 8, attackSpeed: 0.2 }, level: 5 },
+                { name: 'Elven Bow', rarity: 'Rare', stats: { damage: 7, attackSpeed: 0.25 }, level: 5 },
+                { name: 'Oaken Staff', rarity: 'Rare', stats: { damage: 10, critChance: 0.02 }, level: 5 },
+                { name: 'Blade of the Abyss', rarity: 'Legendary', stats: { damage: 20, attackSpeed: 0.3 }, level: 20 },
+                { name: 'Staff of Eternal Flame', rarity: 'Mythic', stats: { damage: 25, critChance: 0.05 }, level: 30 }
+            ],
+            armor: [
+                { name: 'Cloth Armor', rarity: 'Common', stats: { defense: 2 }, level: 1 },
+                { name: 'Leather Vest', rarity: 'Rare', stats: { defense: 5 }, level: 5 },
+                { name: 'Plate Mail', rarity: 'Epic', stats: { defense: 10 }, level: 15 },
+                { name: 'Dragon Scale Armor', rarity: 'Legendary', stats: { defense: 20 }, level: 25 },
+                { name: 'Shadow Plate', rarity: 'Mythic', stats: { defense: 30, evasion: 0.05 }, level: 35 }
+            ],
+            helmet: [
+                { name: 'Leather Cap', rarity: 'Common', stats: { defense: 1 }, level: 1 },
+                { name: 'Iron Helmet', rarity: 'Rare', stats: { defense: 3 }, level: 5 },
+                { name: 'Steel Helm', rarity: 'Epic', stats: { defense: 8 }, level: 15 },
+                { name: 'Crown of Kings', rarity: 'Legendary', stats: { defense: 15, health: 50 }, level: 25 },
+                { name: 'Mythic Hood', rarity: 'Mythic', stats: { defense: 20, mana: 50 }, level: 35 }
+            ],
+            boots: [
+                { name: 'Leather Boots', rarity: 'Common', stats: { defense: 1, speed: 0.01 }, level: 1 },
+                { name: 'Iron Boots', rarity: 'Rare', stats: { defense: 3, speed: 0.02 }, level: 5 },
+                { name: 'Steel Greaves', rarity: 'Epic', stats: { defense: 8, speed: 0.03 }, level: 15 },
+                { name: 'Boots of the Wind', rarity: 'Legendary', stats: { defense: 10, speed: 0.05 }, level: 25 },
+                { name: 'Dimensional Boots', rarity: 'Mythic', stats: { defense: 15, speed: 0.1 }, level: 35 }
+            ]
+        };
+
+        const MOUNTS = {
+            'Forest Horse': { name: 'Forest Horse', speed: 0.1, color: 'text-gray-400' },
+            'War Tiger': { name: 'War Tiger', speed: 0.2, color: 'text-blue-400' },
+            'Celestial Gryphon': { name: 'Celestial Gryphon', speed: 0.3, color: 'text-purple-400' },
+            'Doom Dragon': { name: 'Doom Dragon', speed: 0.5, color: 'text-yellow-400' }
+        };
+
+        const PETS = {
+            'Shadow Cat': { name: 'Shadow Cat', bonus: { critChance: 0.02 }, color: 'text-gray-400' },
+            'War Dog': { name: 'War Dog', bonus: { defense: 5 }, color: 'text-blue-400' },
+            'Elemental Golem': { name: 'Elemental Golem', bonus: { health: 100 }, color: 'text-purple-400' },
+            'Celestial Phoenix': { name: 'Celestial Phoenix', bonus: { damage: 10, health: 50 }, color: 'text-yellow-400' }
+        };
+
+        const CLOAKS = {
+            'Cloak of the Zephyr': { name: 'Cloak of the Zephyr', bonus: { evasion: 0.05 }, color: 'text-blue-400' },
+            'Mantle of the Titan': { name: 'Mantle of the Titan', bonus: { health: 200 }, color: 'text-purple-400' },
+            'Shade Cloak': { name: 'Shade Cloak', bonus: { lifesteal: 0.1 }, color: 'text-yellow-400' }
+        };
+
+        const SADDLES = {
+            'Iron Saddle': { name: 'Iron Saddle', bonus: { defense: 5 }, color: 'text-gray-400' },
+            'Golden Saddle': { name: 'Golden Saddle', bonus: { speed: 0.05 }, color: 'text-yellow-400' },
+            'Obsidian Saddle': { name: 'Obsidian Saddle', bonus: { health: 100 }, color: 'text-red-400' }
+        };
+
+        const MONSTERS = {
+            1: { name: 'Goblin', health: 10, damage: 2, xp: 5, gold: 3, drops: ['Common'] },
+            2: { name: 'Slime', health: 15, damage: 3, xp: 8, gold: 5, drops: ['Common'] },
+            3: { name: 'Wolf', health: 20, damage: 4, xp: 10, gold: 8, drops: ['Common', 'Rare'] },
+            4: { name: 'Orc Warrior', health: 30, damage: 7, xp: 15, gold: 12, drops: ['Rare'] },
+            5: { name: 'Giant Spider', health: 40, damage: 10, xp: 20, gold: 15, drops: ['Rare', 'Epic'] }
+        };
+
+        const BOSSES = {
+            10: { name: 'Goblin King', health: 100, damage: 15, xp: 100, gold: 50, drops: ['Epic'] },
+            25: { name: 'Dragon of the Peaks', health: 500, damage: 50, xp: 500, gold: 200, drops: ['Legendary'] }
+        };
+        const CHEST_RARITIES = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Eternal'];
+
+        const BUFFS = {
+            xpBoost: { name: 'XP Boost', effect: { xpMultiplier: 2 }, duration: 600000 }
+        };
+
+        let gameData = null;
+        let combatInterval = null;
+        let buffTimers = {};
+        
+        const initialData = {
+            character: {
+                name: 'Adventurer',
+                level: 1,
+                xp: 0,
+                nextLevelXp: 100,
+                gold: 0,
+                gems: 0,
+                skillPoints: 0,
+                stats: {
+                    damage: 1,
+                    defense: 0,
+                    health: 100,
+                    maxHealth: 100,
+                    mana: 50,
+                    maxMana: 50,
+                    critChance: 0.05,
+                    evasion: 0.01,
+                    lifesteal: 0,
+                    attackSpeed: 1.5, // attacks per second
+                    speed: 0 // affects dungeon run time
+                },
+                baseStats: {
+                    damage: 1,
+                    defense: 0,
+                    health: 100,
+                    mana: 50,
+                    critChance: 0.05,
+                    evasion: 0.01,
+                    lifesteal: 0,
+                    attackSpeed: 1.5,
+                    speed: 0
+                },
+                skills: {
+                    damage: 0,
+                    defense: 0,
+                    health: 0,
+                    mana: 0,
+                    critChance: 0,
+                    evasion: 0,
+                    lifesteal: 0
+                },
+                equipment: {
+                    weapon: null,
+                    armor: null,
+                    helmet: null,
+                    boots: null,
+                    cloak: null
+                },
+                inventory: [],
+                mounts: [],
+                pets: [],
+                chests: {
+                    Common: 0,
+                    Rare: 0,
+                    Epic: 0,
+                    Legendary: 0,
+                    Mythic: 0,
+                    Eternal: 0
+                },
+                potions: {
+                    health: 0,
+                    skill: 0
+                }
+            },
+            dungeon: {
+                isRunning: false,
+                monster: null,
+                monsterIndex: 0,
+                stage: 1
+            },
+            leaderboard: []
+        };
+        
+        let localPlayerId = localStorage.getItem('playerId');
+        let gameDataRef = null;
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                localPlayerId = user.uid;
+                gameDataRef = firestore.collection('gameData').doc(localPlayerId);
+                loadGameData();
+            } else {
+                auth.signInAnonymously().then(cred => {
+                    localPlayerId = cred.user.uid;
+                    gameDataRef = firestore.collection('gameData').doc(localPlayerId);
+                    loadGameData();
+                });
+            }
+        });
+
+        async function loadGameData() {
+            const doc = await gameDataRef.get();
+            if (doc.exists) {
+                gameData = doc.data();
+                addLog('Game data loaded!');
+            } else {
+                gameData = initialData;
+                gameData.character.name = 'Adventurer_' + Math.floor(Math.random() * 1000);
+                addLog('New game started!');
+            }
+            updateUI();
+            updateFirebase();
+            fetchLeaderboard();
+        }
+
+        function updateFirebase() {
+            if (gameDataRef) {
+                gameDataRef.set(gameData, { merge: true })
+                    .then(() => {
+                        // console.log("Game data saved to Firebase.");
+                    })
+                    .catch((error) => {
+                        console.error("Error writing document: ", error);
+                    });
+            }
+        }
+
+        function fetchLeaderboard() {
+            firestore.collection('gameData').orderBy('character.level', 'desc').limit(10).get().then(snapshot => {
+                const leaderboard = [];
+                snapshot.forEach(doc => {
+                    leaderboard.push(doc.data().character);
+                });
+                gameData.leaderboard = leaderboard;
+            }).catch(error => {
+                console.error("Error fetching leaderboard: ", error);
+            });
+        }
+        
+        function addLog(message) {
+            const logItem = document.createElement('p');
+            logItem.innerHTML = `[${new Date().toLocaleTimeString()}] ${message}`;
+            combatLog.prepend(logItem);
+            if (combatLog.children.length > 50) {
+                combatLog.lastChild.remove();
+            }
+        }
+        
+        function getCharacterStats() {
+            const combinedStats = { ...gameData.character.baseStats };
+            
+            // Add skill stats
+            for (const stat in gameData.character.skills) {
+                combinedStats[stat] += gameData.character.skills[stat];
+            }
+            
+            // Add equipment stats
+            for (const slot in gameData.character.equipment) {
+                const item = gameData.character.equipment[slot];
+                if (item) {
+                    for (const stat in item.stats) {
+                        combinedStats[stat] = (combinedStats[stat] || 0) + item.stats[stat];
+                    }
+                }
+            }
+            
+            // Add pet and mount stats
+            gameData.character.pets.forEach(pet => {
+                for (const stat in pet.bonus) {
+                    combinedStats[stat] = (combinedStats[stat] || 0) + pet.bonus[stat];
+                }
+            });
+            gameData.character.mounts.forEach(mount => {
+                combinedStats.speed += mount.speed;
+                if (mount.saddle) {
+                    for (const stat in mount.saddle.bonus) {
+                        combinedStats[stat] = (combinedStats[stat] || 0) + mount.saddle.bonus[stat];
+                    }
+                }
+            });
+
+            // Apply buffs
+            for (const stat in gameData.character.activeBuffs) {
+                combinedStats[stat] *= gameData.character.activeBuffs[stat].effect;
+            }
+            
+            return combinedStats;
+        }
+
+        function generateEquipment() {
+            const itemTypes = Object.keys(ITEMS);
+            const randomType = itemTypes[Math.floor(Math.random() * itemTypes.length)];
+            const availableItems = ITEMS[randomType].filter(item => item.level <= gameData.character.level);
+
+            if (availableItems.length === 0) {
+                // If no items are available for the current level, return null
+                return null;
+            }
+
+            const totalValue = availableItems.reduce((sum, item) => sum + RARITY[item.rarity].value, 0);
+            let randomValue = Math.random() * totalValue;
+
+            for (const item of availableItems) {
+                randomValue -= RARITY[item.rarity].value;
+                if (randomValue <= 0) {
+                    // Create a deep copy to ensure a unique object
+                    const newItem = JSON.parse(JSON.stringify(item));
+                    gameData.character.inventory.push(newItem);
+                    addLog(`You found a <span class="rarity-${newItem.rarity.toLowerCase()}">${newItem.name}</span>!`);
+                    updateUI();
+                    return newItem;
+                }
+            }
+        }
+
+        function equipItem(index) {
+            const item = gameData.character.inventory[index];
+            if (!item) return;
+            
+            const equippedItem = gameData.character.equipment[item.type];
+            if (equippedItem) {
+                // Return equipped item to inventory
+                gameData.character.inventory.push(equippedItem);
+                addLog(`You unequipped <span class="rarity-${equippedItem.rarity.toLowerCase()}">${equippedItem.name}</span>.`);
+            }
+            
+            gameData.character.equipment[item.type] = item;
+            gameData.character.inventory.splice(index, 1);
+            addLog(`You equipped a <span class="rarity-${item.rarity.toLowerCase()}">${item.name}</span>.`);
+            
+            recalculateStats();
+            updateUI();
+            updateFirebase();
+        }
+
+        window.sellItem = (index) => {
+            const item = gameData.character.inventory[index];
+            if (!item) return;
+
+            // Calculate sell price (e.g., based on rarity and stats)
+            const rarityValue = Object.keys(RARITY).indexOf(item.rarity) + 1;
+            const statsValue = Object.values(item.stats).reduce((sum, val) => sum + val, 0);
+            const sellPrice = Math.floor(statsValue * 5 * rarityValue);
+
+            gameData.character.gold += sellPrice;
+            gameData.character.inventory.splice(index, 1);
+            addLog(`You sold a <span class="rarity-${item.rarity.toLowerCase()}">${item.name}</span> for ${sellPrice} gold.`);
+            updateUI();
+            updateFirebase();
+        };
+
+        window.sellAllByRarity = (rarity) => {
+            const itemsToSell = gameData.character.inventory.filter(item => item.rarity === rarity);
+            let totalGold = 0;
+            
+            itemsToSell.forEach(item => {
+                const rarityValue = Object.keys(RARITY).indexOf(item.rarity) + 1;
+                const statsValue = Object.values(item.stats).reduce((sum, val) => sum + val, 0);
+                totalGold += Math.floor(statsValue * 5 * rarityValue);
+            });
+
+            gameData.character.gold += totalGold;
+            gameData.character.inventory = gameData.character.inventory.filter(item => item.rarity !== rarity);
+            addLog(`You sold all <span class="rarity-${rarity.toLowerCase()}">${rarity}</span> items for a total of ${totalGold} gold.`);
+            updateUI();
+            updateFirebase();
+        };
+
+        function recalculateStats() {
+            const newStats = getCharacterStats();
+            gameData.character.stats = {
+                ...newStats,
+                maxHealth: newStats.health,
+                health: gameData.character.stats.health,
+                maxMana: newStats.mana,
+                mana: gameData.character.stats.mana
+            };
+        }
+
+        function updateUI() {
+            if (!gameData) return;
+
+            // Character Stats
+            const stats = gameData.character.stats;
+            document.getElementById('character-stats').innerHTML = `
+                <p><strong>Name:</strong> ${gameData.character.name}</p>
+                <p><strong>Level:</strong> ${gameData.character.level}</p>
+                <div class="stat-bar-outer mt-2">
+                    <div class="stat-bar-inner bg-green-500" style="width: ${Math.min(100, (gameData.character.xp / gameData.character.nextLevelXp) * 100)}%;"></div>
+                </div>
+                <p class="text-xs text-gray-400">${gameData.character.xp} / ${gameData.character.nextLevelXp} XP</p>
+                <p class="mt-2"><strong>Gold:</strong> ${gameData.character.gold} <i class="fas fa-coins text-yellow-400"></i></p>
+                <p><strong>Gems:</strong> ${gameData.character.gems} <i class="fas fa-gem text-purple-400"></i></p>
+                <p><strong>Damage:</strong> ${stats.damage.toFixed(1)}</p>
+                <p><strong>Defense:</strong> ${stats.defense.toFixed(1)}</p>
+                <p><strong>Health:</strong> <span id="current-health">${stats.health.toFixed(1)}</span> / ${stats.maxHealth.toFixed(1)}</p>
+                <p><strong>Mana:</strong> <span id="current-mana">${stats.mana.toFixed(1)}</span> / ${stats.maxMana.toFixed(1)}</p>
+            `;
+
+            // Inventory Screen
+            const equippedItemsHtml = `
+                <p class="text-xl font-bold text-white mb-2">Equipped</p>
+                ${Object.entries(gameData.character.equipment).map(([type, item]) => `
+                    <div class="flex justify-between items-center bg-gray-800 p-2 rounded-lg mb-1">
+                        <span class="capitalize">${type}:</span>
+                        <span class="${item ? 'rarity-' + item.rarity.toLowerCase() : 'text-gray-500'}">${item ? item.name : 'None'}</span>
+                    </div>
+                `).join('')}
+            `;
+            document.getElementById('equipped-items').innerHTML = equippedItemsHtml;
+            
+            document.getElementById('inventory-list').innerHTML = gameData.character.inventory.map((item, index) => {
+                const equippedItem = gameData.character.equipment[item.type];
+                const newItemStats = Object.entries(item.stats).map(([stat, value]) => `${stat}: +${value}`).join(', ');
+                
+                let comparison = '';
+                if (equippedItem) {
+                    let equippedStatsValue = Object.values(equippedItem.stats).reduce((sum, val) => sum + val, 0);
+                    let newItemStatsValue = Object.values(item.stats).reduce((sum, val) => sum + val, 0);
+                    
+                    if (newItemStatsValue > equippedStatsValue) {
+                        comparison = '<span class="text-green-400 text-xs">(Better)</span>';
+                    } else if (newItemStatsValue < equippedStatsValue) {
+                        comparison = '<span class="text-red-400 text-xs">(Worse)</span>';
+                    } else {
+                        comparison = '<span class="text-yellow-400 text-xs">(Same)</span>';
+                    }
+                }
+                
+                return `
+                <div class="flex flex-col p-2 bg-gray-700 rounded-lg mb-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold rarity-${item.rarity.toLowerCase()}">${item.name} ${comparison}</span>
+                        <div class="flex space-x-2">
+                            <button onclick="equipItem(${index})" class="btn text-xs px-2 py-1">Equip</button>
+                            <button onclick="sellItem(${index})" class="btn text-xs px-2 py-1 bg-red-600 hover:bg-red-700">Sell</button>
+                        </div>
+                    </div>
+                    <span class="text-xs text-gray-400">${newItemStats}</span>
+                </div>
+                `;
+            }).join('') || '<p class="text-gray-400">Inventory is empty.</p>';
+            
+            // Skills Screen
+            document.getElementById('skill-points-info').textContent = `Skill Points: ${gameData.character.skillPoints}`;
+            document.getElementById('skill-list').innerHTML = Object.entries(gameData.character.skills).map(([skill, value]) => `
+                <div class="flex justify-between items-center bg-gray-800 p-4 rounded-lg">
+                    <span>${skill.charAt(0).toUpperCase() + skill.slice(1)}</span>
+                    <div class="flex items-center space-x-2">
+                        <span>+${value}</span>
+                        <button onclick="addSkillPoint('${skill}')" class="btn text-xs px-2 py-1" ${gameData.character.skillPoints <= 0 ? 'disabled' : ''}>+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Potion Screen
+            document.getElementById('health-potion-count').textContent = gameData.character.potions.health;
+            document.getElementById('skill-potion-count').textContent = gameData.character.potions.skill;
+
+            // Store Screen
+            const storeItems = [
+                { type: 'potion', name: 'Health Potion', cost: 100, itemType: 'health', icon: 'fas fa-heart' },
+                { type: 'potion', name: 'Skill Potion', cost: 250, itemType: 'skill', icon: 'fas fa-star' },
+                { type: 'pet', name: 'Shadow Cat', cost: 500, item: PETS['Shadow Cat'], icon: 'fas fa-paw' },
+                { type: 'mount', name: 'Forest Horse', cost: 1000, item: MOUNTS['Forest Horse'], icon: 'fas fa-horse' }
+            ];
+            document.getElementById('store-items').innerHTML = storeItems.map(item => `
+                <div class="flex justify-between items-center bg-gray-800 p-4 rounded-lg">
+                    <div>
+                        <span class="font-bold text-white"><i class="${item.icon}"></i> ${item.name}</span>
+                        <p class="text-xs text-gray-400">${item.item ? Object.entries(item.item.bonus || { speed: item.item.speed }).map(([stat, val]) => `${stat}: +${val}`).join(', ') : ''}</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-lg font-bold">${item.cost} <i class="fas fa-coins text-yellow-400"></i></span>
+                        <button onclick="buyItem('${item.type}', '${item.itemType || item.name}')" class="btn px-4 py-2">Buy</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('chest-items').innerHTML = CHEST_RARITIES.map(chestType => `
+                <div class="flex justify-between items-center bg-gray-800 p-4 rounded-lg">
+                    <div>
+                        <span class="font-bold text-white">${chestType} Chest</span>
+                        <p class="text-xs text-gray-400">Contains valuable rewards.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-lg font-bold">${gameData.character.chests[chestType] || 0}</span>
+                        <button onclick="openChest('${chestType}')" class="btn px-4 py-2" ${gameData.character.chests[chestType] <= 0 ? 'disabled' : ''}>Open</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Tab switching logic
+        document.querySelectorAll('.btn[id$="-tab"]').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const targetScreenId = e.target.id.replace('-tab', '-screen');
+                document.querySelectorAll('.main-card').forEach(card => card.classList.add('hidden'));
+                document.getElementById(targetScreenId).classList.remove('hidden');
+            });
+        });
+
+        // Back button logic for modals
+        backButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                document.getElementById('leaderboard-modal').classList.add('hidden');
+                document.getElementById('unlocks-modal').classList.add('hidden');
+            });
+        });
+
+        dungeonBtn.addEventListener('click', () => {
+            if (!gameData.dungeon.isRunning) {
+                gameData.dungeon.isRunning = true;
+                dungeonBtn.textContent = "Running...";
+                dungeonBtn.disabled = true;
+                addLog("Entering the dungeon...");
+                combatInterval = setInterval(dungeonCombat, 2000 / getCharacterStats().attackSpeed);
+            }
+        });
+
+        function dungeonCombat() {
+            if (!gameData.dungeon.monster) {
+                // Find next monster
+                const monsterList = Object.values(MONSTERS).filter(m => gameData.character.level >= m.level);
+                if (gameData.dungeon.stage % 5 === 0) {
+                    gameData.dungeon.monster = BOSSES[gameData.character.level] || Object.values(BOSSES)[Object.values(BOSSES).length - 1];
+                } else {
+                    const randomMonster = monsterList[Math.floor(Math.random() * monsterList.length)];
+                    gameData.dungeon.monster = { ...randomMonster };
+                }
+                addLog(`You encountered a ${gameData.dungeon.monster.name}!`);
+            }
+
+            const playerStats = getCharacterStats();
+            const monster = gameData.dungeon.monster;
+
+            // Player attacks monster
+            const playerDamage = playerStats.damage + (Math.random() < playerStats.critChance ? playerStats.damage : 0);
+            monster.health -= playerDamage;
+            addLog(`You deal ${playerDamage.toFixed(1)} damage to the ${monster.name}.`);
+
+            if (monster.health <= 0) {
+                addLog(`You defeated the ${monster.name}!`);
+                gainXpAndGold(monster.xp, monster.gold);
+                if (Math.random() < 0.2) {
+                    dropChest();
+                }
+                
+                gameData.dungeon.monster = null;
+                gameData.dungeon.stage++;
+                if (gameData.dungeon.stage > 100) {
+                    endDungeon();
+                }
+                updateUI();
+                return;
+            }
+
+            // Monster attacks player
+            const monsterDamage = Math.max(0, monster.damage - playerStats.defense);
+            gameData.character.stats.health -= monsterDamage;
+            addLog(`The ${monster.name} deals ${monsterDamage.toFixed(1)} damage to you.`);
+
+            if (gameData.character.stats.health <= 0) {
+                addLog("You were defeated! Returning from the dungeon.");
+                endDungeon();
+                updateUI();
+            }
+            updateFirebase();
+        }
+
+        function gainXpAndGold(xp, gold) {
+            let actualXp = xp;
+            if (gameData.character.activeBuffs && gameData.character.activeBuffs.xpMultiplier) {
+                actualXp *= gameData.character.activeBuffs.xpMultiplier.effect;
+            }
+            gameData.character.xp += actualXp;
+            gameData.character.gold += gold;
+            checkLevelUp();
+            updateUI();
+        }
+
+        function checkLevelUp() {
+            if (gameData.character.xp >= gameData.character.nextLevelXp) {
+                gameData.character.xp -= gameData.character.nextLevelXp;
+                gameData.character.level++;
+                gameData.character.skillPoints++;
+                gameData.character.stats.maxHealth += 10;
+                gameData.character.stats.maxMana += 5;
+                gameData.character.stats.health = gameData.character.stats.maxHealth;
+                gameData.character.stats.mana = gameData.character.stats.maxMana;
+                gameData.character.nextLevelXp = Math.floor(gameData.character.nextLevelXp * 1.5);
+                addLog(`Congratulations! You are now level ${gameData.character.level}!`);
+                updateFirebase();
+            }
+        }
+        
+        function endDungeon() {
+            clearInterval(combatInterval);
+            gameData.dungeon.isRunning = false;
+            dungeonBtn.textContent = "Enter Dungeon";
+            dungeonBtn.disabled = false;
+            gameData.character.stats.health = gameData.character.stats.maxHealth; // Full heal
+            updateFirebase();
+        }
+        
+        function dropChest() {
+            const rarityPool = ['Common', 'Rare', 'Epic', 'Legendary'];
+            let randomRarity = rarityPool[Math.floor(Math.random() * rarityPool.length)];
+            
+            // Give a chance for a higher rarity chest based on level
+            if (gameData.character.level >= 10 && Math.random() < 0.1) randomRarity = 'Epic';
+            if (gameData.character.level >= 20 && Math.random() < 0.05) randomRarity = 'Legendary';
+            
+            gameData.character.chests[randomRarity] = (gameData.character.chests[randomRarity] || 0) + 1;
+            addLog(`You found a <span class="rarity-${randomRarity.toLowerCase()}">${randomRarity}</span> chest!`);
+        }
+        
+        window.openChest = (chestType) => {
+            if (gameData.character.chests[chestType] <= 0) {
+                addLog(`You have no ${chestType} chests to open.`);
+                return;
+            }
+        
+            const rarityIndex = CHEST_RARITIES.indexOf(chestType);
+            const rewards = [];
+            let goldReward = 100 + rarityIndex * 500;
+            let gemReward = 1 + rarityIndex * 2;
+            let mountSaddle = null;
+            let xpBoost = null;
+        
+            // Add a chance to get a new equipment item
+            if (Math.random() < 0.75) { // 75% chance to get an item
+                generateEquipment();
+            }
+            
+            if (chestType === 'Eternal') {
+                mountSaddle = SADDLES[Object.keys(SADDLES)[Math.floor(Math.random() * Object.keys(SADDLES).length)]];
+                rewards.push(`${mountSaddle.name} for your mount!`);
+                if (gameData.character.mounts[0]) {
+                    gameData.character.mounts[0].saddle = mountSaddle;
+                } else {
+                    addLog("You found a saddle but you don’t have a mount to put it on!");
+                }
+            }
+            if (Math.random() < 0.5) {
+                xpBoost = BUFFS.xpBoost;
+                rewards.push(`${xpBoost.name}!`);
+                addBuff(xpBoost.effect.xpMultiplier, 'xpMultiplier', xpBoost.duration);
+            }
+        
+            gameData.character.gold += goldReward;
+            gameData.character.gems += gemReward;
+            rewards.push(`${goldReward} Gold`);
+            rewards.push(`${gemReward} Gems`);
+            gameData.character.chests[chestType] -= 1;
+            updateFirebase();
+            
+            const message = `You opened a ${chestType} chest and found:\n${rewards.join('\n')}`;
+            addLog(message);
+            updateUI();
+        };
+
+        window.addSkillPoint = (skill) => {
+            if (gameData.character.skillPoints > 0) {
+                gameData.character.skills[skill]++;
+                gameData.character.skillPoints--;
+                recalculateStats();
+                updateUI();
+                updateFirebase();
+            }
+        };
+
+        function addBuff(effect, stat, duration) {
+            gameData.character.activeBuffs = gameData.character.activeBuffs || {};
+            gameData.character.activeBuffs[stat] = { effect, duration, start: Date.now() };
+            setTimeout(() => {
+                delete gameData.character.activeBuffs[stat];
+                addLog(`Your ${stat} buff has expired.`);
+                recalculateStats();
+                updateUI();
+                updateFirebase();
+            }, duration);
+            recalculateStats();
+        }
+
+        window.usePotion = (potionType) => {
+            if (gameData.character.potions[potionType] > 0) {
+                gameData.character.potions[potionType]--;
+                if (potionType === 'health') {
+                    gameData.character.stats.health = Math.min(gameData.character.stats.maxHealth, gameData.character.stats.health + gameData.character.stats.maxHealth * 0.5);
+                    addLog("You used a health potion and restored 50% of your health.");
+                } else if (potionType === 'skill') {
+                    gameData.character.skillPoints++;
+                    addLog("You used a skill potion and gained 1 skill point.");
+                }
+                updateUI();
+                updateFirebase();
+            } else {
+                addLog(`You have no ${potionType} potions left.`);
+            }
+        };
+
+        window.buyItem = (type, itemName) => {
+            let item = null;
+            let cost = 0;
+            let logMessage = '';
+            
+            if (type === 'potion') {
+                cost = itemName === 'health' ? 100 : 250;
+                if (gameData.character.gold >= cost) {
+                    gameData.character.gold -= cost;
+                    gameData.character.potions[itemName] = (gameData.character.potions[itemName] || 0) + 1;
+                    logMessage = `You bought a ${itemName} potion for ${cost} gold.`;
+                }
+            } else if (type === 'pet') {
+                item = PETS[itemName];
+                cost = item.cost;
+                if (gameData.character.gold >= cost) {
+                    gameData.character.gold -= cost;
+                    gameData.character.pets.push(item);
+                    logMessage = `You bought a new pet: ${item.name}!`;
+                    recalculateStats();
+                }
+            } else if (type === 'mount') {
+                item = MOUNTS[itemName];
+                cost = item.cost;
+                if (gameData.character.gold >= cost) {
+                    gameData.character.gold -= cost;
+                    gameData.character.mounts.push(item);
+                    logMessage = `You bought a new mount: ${item.name}!`;
+                    recalculateStats();
+                }
+            } else if (type === 'chest') {
+                const rarityIndex = CHEST_RARITIES.indexOf(itemName);
+                cost = (rarityIndex + 1) * 100;
+                if (gameData.character.gold >= cost) {
+                    gameData.character.gold -= cost;
+                    gameData.character.chests[itemName] = (gameData.character.chests[itemName] || 0) + 1;
+                    logMessage = `You bought a ${itemName} chest for ${cost} gold.`;
+                }
+            }
+            
+            if (gameData.character.gold >= cost) {
+                addLog(logMessage);
+                updateUI();
+                updateFirebase();
+            } else {
+                addLog("Not enough gold!");
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initial UI setup
+            document.getElementById('inventory-tab').click();
+        });
+    </script>
+</body>
+</html>
